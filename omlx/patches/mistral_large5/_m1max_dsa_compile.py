@@ -147,7 +147,8 @@ def _is_shortcut_moe(layer: Any) -> bool:
 
 def _has_moe_prefetch_offload(layer: Any) -> bool:
     mlp = getattr(layer, "mlp", None)
-    return mlp is not None and getattr(mlp, "prefetch_scope", None) is not None
+    switch = getattr(mlp, "switch_mlp", None)
+    return getattr(switch, "prefetch_scope", None) is not None
 
 
 def _is_static_gdp_cache_ready(layer_cache: Any) -> bool:

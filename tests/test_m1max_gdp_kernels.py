@@ -4096,6 +4096,23 @@ def test_w17_sparse_mqa_256t_ores_parity(
 #     with `kv <= topk` -> `kv > topk` Transition, `gdn_sink` Rollback, Q8+BF16)
 # ---------------------------------------------------------------------------
 
+
+def test_dsa_plan_routes_offloaded_switches() -> None:
+    layers = [
+        _MockDecoderLayer(64, is_linear=True, mlp_kind="moe", seed=1),
+        _MockDecoderLayer(64, is_linear=False, mlp_kind="moe_offload", seed=2),
+        _MockDecoderLayer(64, is_linear=True, mlp_kind="moe_offload", seed=3),
+        _MockDecoderLayer(64, is_linear=True, mlp_kind="moe", seed=4),
+    ]
+
+    plan = dc.partition_dsa_decode_plan(layers)
+    offloaded = [stage for stage in plan if isinstance(stage, dc.OffloadLayerSpec)]
+    assert [(s.layer_idx, s.next_non_offload_idx) for s in offloaded] == [
+        (1, None),
+        (2, 3),
+    ]
+
+
 def test_w18_zero_nax_zero_bfloat8x8_zero_simdgroup_barrier() -> None:
     """Verify all Wave 18 / 18.5 split-radix TopK & WideRes FP16 MSL sources are 100% applegpu_g13s safe."""
     sources = [
